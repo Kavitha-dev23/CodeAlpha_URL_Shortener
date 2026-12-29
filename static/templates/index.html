@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeAlpha | URL Shortener</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="page">
+        <section class="card">
+            <div class="brand">CODEALPHA <span>BACKEND INTERNSHIP</span></div>
+            <div class="icon">↗</div>
+            <h1>Simple URL Shortener</h1>
+            <p class="subtitle">Turn long links into short, easy-to-share URLs.</p>
+
+            <form id="shorten-form">
+                <label for="long-url">Paste your long URL</label>
+                <div class="input-row">
+                    <input id="long-url" type="url" placeholder="https://example.com/your-long-link"
+                           autocomplete="url" required>
+                    <button type="submit" id="submit-button">Shorten URL</button>
+                </div>
+            </form>
+
+            <p id="message" class="message" role="status"></p>
+
+            <section id="result" class="result hidden">
+                <label for="short-url">Your short URL</label>
+                <div class="result-row">
+                    <input id="short-url" type="text" readonly>
+                    <button type="button" id="copy-button" class="copy-button">Copy</button>
+                </div>
+                <a id="open-link" href="#" target="_blank" rel="noopener noreferrer">Open short link ↗</a>
+            </section>
+
+            <div class="note">
+                <strong>How it works:</strong> The app stores the original URL and its unique
+                short code in an SQLite database. Opening the short link redirects to the original URL.
+            </div>
+        </section>
+        <footer>CodeAlpha Backend Development Internship · Task 1</footer>
+    </main>
+
+    <script>
+        const form = document.getElementById("shorten-form");
+        const input = document.getElementById("long-url");
+        const message = document.getElementById("message");
+        const result = document.getElementById("result");
+        const shortInput = document.getElementById("short-url");
+        const copyButton = document.getElementById("copy-button");
+        const submitButton = document.getElementById("submit-button");
+        const openLink = document.getElementById("open-link");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            message.textContent = "";
+            message.className = "message";
+            result.classList.add("hidden");
+            submitButton.disabled = true;
+            submitButton.textContent = "Working...";
+
+            try {
+                const response = await fetch("/api/shorten", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({url: input.value.trim()})
+                });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || "Something went wrong.");
+                }
+
+                shortInput.value = data.short_url;
+                openLink.href = data.short_url;
+                result.classList.remove("hidden");
+                message.textContent = "Your short link is ready!";
+                message.classList.add("success");
+            } catch (error) {
+                message.textContent = error.message;
+                message.classList.add("error");
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = "Shorten URL";
+            }
+        });
+
+        copyButton.addEventListener("click", async () => {
+            try {
+                await navigator.clipboard.writeText(shortInput.value);
+                copyButton.textContent = "Copied!";
+                setTimeout(() => copyButton.textContent = "Copy", 1500);
+            } catch {
+                shortInput.select();
+                document.execCommand("copy");
+                copyButton.textContent = "Copied!";
+                setTimeout(() => copyButton.textContent = "Copy", 1500);
+            }
+        });
+    </script>
+</body>
+</html>
